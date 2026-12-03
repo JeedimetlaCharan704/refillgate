@@ -1,0 +1,54 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyOwnPatientPrescriptions",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:*:*:table/RefillGate_Prescriptions",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:LeadingKeys": [
+            "${aws:PrincipalTag/patient_id}"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ExplicitDenyPrescriptionMutationsAndScans",
+      "Effect": "Deny",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:Scan"
+      ],
+      "Resource": "arn:aws:dynamodb:*:*:table/RefillGate_Prescriptions"
+    },
+    {
+      "Sid": "AppendOnlyPendingReviewAndAuditLog",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:*:*:table/RefillGate_PendingReview",
+        "arn:aws:dynamodb:*:*:table/RefillGate_AuditLog"
+      ]
+    },
+    {
+      "Sid": "InvokeBedrockModelAndGuardrail",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:Converse",
+        "bedrock:ApplyGuardrail"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
