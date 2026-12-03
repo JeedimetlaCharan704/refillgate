@@ -28,7 +28,10 @@ class Settings:
         "DDB_PENDING_REVIEW_TABLE", "RefillGate_PendingReview"
     )
     ddb_audit_log_table: str = os.getenv("DDB_AUDIT_LOG_TABLE", "RefillGate_AuditLog")
-    local_db_path: str = os.getenv("LOCAL_DB_PATH", "refillgate_local.db")
+    local_db_path: str = os.getenv(
+        "LOCAL_DB_PATH",
+        "/tmp/refillgate_local.db" if os.getenv("VERCEL") else "refillgate_local.db",
+    )
 
 
 settings = Settings()

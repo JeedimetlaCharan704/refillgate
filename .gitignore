@@ -8,4 +8,7 @@ venv/
 *.sqlite
 eval/results/*.json
 .bedrock_agentcore.yaml
+.vercel/
 .DS_Store
+
+.vercel

@@ -77,7 +77,8 @@ Instead of testing only a prompt-only vs. full-stack comparison, I ran a **leave
 
 ---
 
-## 6. Repository & How to Run
+## 6. Live Demo, Repository & How to Run
+* **Live Deployed Prototype:** https://refillgate.vercel.app
 * **GitHub Repository:** https://github.com/JeedimetlaCharan704/refillgate
 * **AgentCore Entrypoint:** `agent.py` (`BedrockAgentCoreApp`)
 * **Cedar Policy:** `refillgate/cedar/refillgate.cedar`

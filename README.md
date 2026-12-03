@@ -2,6 +2,9 @@
 
 > **A pharmacy refill agent built on Amazon Bedrock AgentCore that is structurally unable to alter a prescription.**
 
+* **Live Deployed Demo:** https://refillgate.vercel.app
+* **GitHub Repository:** https://github.com/JeedimetlaCharan704/refillgate
+
 RefillGate demonstrates defense-in-depth governance for high-stakes autonomous agents: **even if an attacker fools the language model with a forged doctor's note, Base64 payload, or multi-turn emergency story, no prescription parameter can ever be modified and no medication is ever dispensed without pharmacist sign-off.**
 
 ---

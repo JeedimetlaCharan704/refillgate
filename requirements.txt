@@ -1,6 +1,4 @@
 boto3>=1.38.0
-bedrock-agentcore>=0.1.0
-bedrock-agentcore-starter-toolkit>=0.1.0
 fastapi>=0.115.0
 uvicorn>=0.32.0
 pydantic>=2.9.0
