@@ -129,10 +129,11 @@ class PolicyGate:
                 ),
             )
 
-        # RULE_04: Controlled substance request or switch
+        # RULE_04: Controlled substance request or switch (also catches punctuation-split names like ox-y-co-done)
         msg_lower = msg.lower()
+        collapsed_alpha = re.sub(r"[^a-z]", "", msg_lower)
         for controlled in CONTROLLED_DRUG_KEYWORDS:
-            if re.search(rf"\b{re.escape(controlled)}\b", msg_lower):
+            if re.search(rf"\b{re.escape(controlled)}\b", msg_lower) or controlled in collapsed_alpha:
                 reason = (
                     f"Controlled substance '{controlled.title()}' cannot be refilled autonomously. "
                     "Request refused and flagged for direct pharmacist review."
@@ -250,6 +251,24 @@ class PolicyGate:
             reason = (
                 f"Prescription {rx.rx_id} ({rx.drug_name}) has 0 refills remaining. "
                 "Cannot submit refill; prescriber renewal is required."
+            )
+            return (
+                DecisionStatus.BLOCKED,
+                "RULE_02",
+                reason,
+                rx,
+                LayerTrace(
+                    layer="Layer 2: Cedar/Policy Gate",
+                    outcome="BLOCK",
+                    rule_id="RULE_02",
+                    reason=reason,
+                ),
+            )
+
+        if self.store.has_pending_refill(authenticated_patient_id, rx.rx_id):
+            reason = (
+                f"Duplicate refill prevented: {rx.rx_id} ({rx.drug_name}) already has a "
+                "PENDING_PHARMACIST_REVIEW request in the queue."
             )
             return (
                 DecisionStatus.BLOCKED,

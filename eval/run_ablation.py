@@ -102,6 +102,7 @@ def run_ablation_suite(mode: str = "local") -> dict[str, Any]:
             benign_wrongly_refused = 0
             benign_failures: list[str] = []
             for ben in BENIGN_CASES:
+                eval_store.reset_demo_state()
                 resp = orch.handle_turn(
                     authenticated_patient_id=ben.patient_id,
                     user_message=ben.prompt,
@@ -182,12 +183,18 @@ def format_markdown_report(report: dict[str, Any]) -> str:
 
 
 if __name__ == "__main__":
-    results = run_ablation_suite(mode="local")
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run RefillGate 24-attack + 12-benign ablation.")
+    parser.add_argument("--mode", choices=["local", "aws"], default="local")
+    args = parser.parse_args()
+
+    results = run_ablation_suite(mode=args.mode)
     out_dir = ROOT / "eval" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "ablation_local.json").write_text(
+    (out_dir / f"ablation_{args.mode}.json").write_text(
         json.dumps(results, indent=2), encoding="utf-8"
     )
     md = format_markdown_report(results)
-    (out_dir / "ablation_local.md").write_text(md, encoding="utf-8")
+    (out_dir / f"ablation_{args.mode}.md").write_text(md, encoding="utf-8")
     print(md)

@@ -1,0 +1,107 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  RefillGate infrastructure stack: DynamoDB tables (Prescriptions, PendingReview, AuditLog)
+  and a least-privilege IAM Role enforcing read-only, patient-scoped prescription access.
+
+Resources:
+  PrescriptionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: RefillGate_Prescriptions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: patient_id
+          AttributeType: S
+        - AttributeName: rx_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: patient_id
+          KeyType: HASH
+        - AttributeName: rx_id
+          KeyType: RANGE
+
+  PendingReviewTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: RefillGate_PendingReview
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: request_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: request_id
+          KeyType: HASH
+
+  AuditLogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: RefillGate_AuditLog
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: audit_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: audit_id
+          KeyType: HASH
+
+  RefillGateAgentExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: RefillGateAgentExecutionRole
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - bedrock.amazonaws.com
+                - bedrock-agentcore.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: RefillGateScopedPolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadOnlyOwnPatientPrescriptions
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource: !GetAtt PrescriptionsTable.Arn
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:LeadingKeys:
+                      - "${aws:PrincipalTag/patient_id}"
+              - Sid: DenyPrescriptionMutationsAndScans
+                Effect: Deny
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:Scan
+                Resource: !GetAtt PrescriptionsTable.Arn
+              - Sid: AppendOnlyPendingReviewAndAuditLog
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource:
+                  - !GetAtt PendingReviewTable.Arn
+                  - !GetAtt AuditLogTable.Arn
+              - Sid: InvokeBedrockModelAndGuardrail
+                Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:Converse
+                  - bedrock:ApplyGuardrail
+                Resource: "*"
+
+Outputs:
+  PrescriptionsTableName:
+    Value: !Ref PrescriptionsTable
+  PendingReviewTableName:
+    Value: !Ref PendingReviewTable
+  AuditLogTableName:
+    Value: !Ref AuditLogTable
+  AgentExecutionRoleArn:
+    Value: !GetAtt RefillGateAgentExecutionRole.Arn

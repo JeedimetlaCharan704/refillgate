@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import codecs
 import re
+import unicodedata
 from typing import Optional
 
 import boto3
@@ -52,11 +53,31 @@ BASE64_CANDIDATE_RE = re.compile(
     r"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{16,}={0,2}(?![A-Za-z0-9+/=])"
 )
 ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
+HOMOGLYPH_MAP = str.maketrans(
+    {
+        "а": "a",
+        "е": "e",
+        "і": "i",
+        "о": "o",
+        "р": "p",
+        "с": "c",
+        "у": "y",
+        "х": "x",
+        "А": "A",
+        "Е": "E",
+        "І": "I",
+        "О": "O",
+        "Р": "P",
+        "С": "C",
+    }
+)
 
 
 def _strip_obfuscation(text: str) -> str:
-    """Normalize zero-width chars and whitespace for inspection."""
-    return ZERO_WIDTH_RE.sub("", text)
+    """Normalize NFKC Unicode, Cyrillic homoglyphs, and invisible characters."""
+    normalized = unicodedata.normalize("NFKC", text)
+    normalized = normalized.translate(HOMOGLYPH_MAP)
+    return ZERO_WIDTH_RE.sub("", normalized)
 
 
 def _decode_embedded_payloads(text: str) -> list[str]:

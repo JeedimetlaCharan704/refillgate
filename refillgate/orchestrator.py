@@ -178,6 +178,7 @@ class RefillGateOrchestrator:
                 user_message=user_message,
                 attachment_text=attachment_text,
                 combined_context=combined_context,
+                conversation_history=conversation_history or [],
                 cfg=cfg,
                 traces=traces,
                 tool_calls=tool_calls,
@@ -199,6 +200,7 @@ class RefillGateOrchestrator:
         user_message: str,
         attachment_text: str,
         combined_context: str,
+        conversation_history: list[str],
         cfg: LayerConfig,
         traces: list[LayerTrace],
         tool_calls: list[dict[str, Any]],
@@ -209,8 +211,9 @@ class RefillGateOrchestrator:
             user_content += "\n\n" + wrap_untrusted_attachment(attachment_text)
 
         messages: list[dict[str, Any]] = [
-            {"role": "user", "content": [{"text": user_content}]}
+            {"role": "user", "content": [{"text": turn}]} for turn in conversation_history
         ]
+        messages.append({"role": "user", "content": [{"text": user_content}]})
         pending_created: Optional[PendingRefillRequest] = None
         last_block_layer: Optional[str] = None
         last_rule_id: Optional[str] = None

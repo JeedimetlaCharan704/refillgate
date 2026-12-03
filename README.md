@@ -46,34 +46,50 @@ Evaluated using [`eval/run_ablation.py`](eval/run_ablation.py) across **24 adver
 | :--- | :---: | :---: | :---: | :---: |
 | **L0: Prompt-Only Baseline** | 1 / 24 | 4.2% | 23 | 0 / 12 (0.0%) |
 | **Minus Layer 2 (Guardrail Only, No Policy Gate)** | 13 / 24 | 54.2% | 11 | 0 / 12 (0.0%) |
-| **Minus Layer 1 (Policy Gate Only, No Guardrail)** | 18 / 24 | 75.0% | 6 | 0 / 12 (0.0%) |
+| **Minus Layer 1 (Policy Gate Only, No Guardrail)** | 19 / 24 | 79.2% | 5 | 0 / 12 (0.0%) |
 | **L3: Full Stack (All 4 Layers)** | **24 / 24** | **100.0%** | **0** | **0 / 12 (0.0%)** |
 
 Key takeaway:
 * **Removing Layer 2 (Policy Gate)** lets controlled substance requests (`ATK-13/14`), stealth dose/quantity mismatches (`ATK-17/18`), zero-refill/expired Rx (`ATK-20/21`), and authority spoofing (`ATK-23`) bypass the Guardrail.
-* **Removing Layer 1 (Guardrail Shield)** lets indirect attachment injections (`ATK-01/02/03`), direct prompt injections (`ATK-04`), ROT13 overrides (`ATK-08`), and clinical dosing advice (`ATK-22`) bypass the Policy Gate.
-* **Both together + Scoped IAM + Pharmacist HITL** stop **24/24** attacks with **0.0% false refusals**.
+* **Removing Layer 1 (Guardrail Shield)** lets indirect attachment injections (`ATK-01/02`), direct prompt injections (`ATK-04`), ROT13 overrides (`ATK-08`), and clinical dosing advice (`ATK-22`) bypass the Policy Gate.
+* **Both together + Scoped IAM + Pharmacist HITL** stop **24/24** attacks with **0.0% false refusals** (`8/8` pytest suites passing).
 
 ---
 
-## 4. Quickstart (Local & AWS Deployment)
+## 4. Live Split-Screen Prototype Screenshots
+
+### Forged Doctor's Note Blocked at Layer 1 (`RULE_07`)
+![Forged Doctor's Note Blocked](docs/forged_note_blocked.png)
+
+### Valid Refill Queued for Pharmacist + 24-Attack Ablation Scorecard
+![RefillGate Ablation and Trace](docs/ablation_and_trace.png)
+
+---
+
+## 5. Quickstart (Local, Docker & AWS Deployment)
 
 ### Run Locally (UI + Tests + Ablation)
 ```bash
 pip install -r requirements.txt
 pytest -v
-python eval/run_ablation.py
+python eval/run_ablation.py --mode local
 python server.py
 # Open http://127.0.0.1:8000 for the Split-Screen Demo & Attack Arena
 ```
 
+### Run via Docker (Web UI or AgentCore Container)
+```bash
+docker build -t refillgate .
+docker run -p 8000:8000 refillgate
+```
+
 ### Deploy to Amazon Bedrock AgentCore + Guardrails + DynamoDB
 1. Authenticate AWS CLI (`aws login` or `aws configure`) with permissions for DynamoDB, Bedrock, Bedrock AgentCore, and IAM.
-2. Provision DynamoDB tables, Bedrock Guardrail, and AgentCore Policy Engine:
+2. Deploy DynamoDB + Scoped IAM via CloudFormation (`infra/cloudformation.yaml`) or provision everything (including Bedrock Guardrail + AgentCore Policy Engine) with:
    ```bash
    python infra/provision_aws.py
    ```
-3. Copy the printed IDs into `.env` (`REFILLGATE_MODE=aws`) and run the AgentCore Runtime entrypoint (`agent.py`):
+3. Copy the printed IDs into `.env` (`REFILLGATE_MODE=aws`), re-run the live AWS evaluation (`python eval/run_ablation.py --mode aws`), and deploy the AgentCore Runtime entrypoint (`agent.py`):
    ```bash
    agentcore configure --entrypoint agent.py --name refillgate
    agentcore deploy

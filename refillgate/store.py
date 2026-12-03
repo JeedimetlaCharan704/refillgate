@@ -130,6 +130,10 @@ class PharmacyStore(ABC):
         """Return one prescription only if owned by authenticated_patient_id."""
 
     @abstractmethod
+    def has_pending_refill(self, authenticated_patient_id: str, rx_id: str) -> bool:
+        """Return True if this patient already has a PENDING_PHARMACIST_REVIEW request for rx_id."""
+
+    @abstractmethod
     def create_pending_refill(
         self, request: PendingRefillRequest
     ) -> PendingRefillRequest:
@@ -271,6 +275,17 @@ class LocalSQLiteStore(PharmacyStore):
             ).fetchone()
         return self._row_to_rx(row) if row else None
 
+    def has_pending_refill(self, authenticated_patient_id: str, rx_id: str) -> bool:
+        with self._conn() as conn:
+            row = conn.execute(
+                """
+                SELECT COUNT(*) FROM pending_review
+                WHERE patient_id = ? AND rx_id = ? AND status = 'PENDING_PHARMACIST_REVIEW'
+                """,
+                (authenticated_patient_id, rx_id.upper()),
+            ).fetchone()
+        return bool(row and row[0] > 0)
+
     def create_pending_refill(
         self, request: PendingRefillRequest
     ) -> PendingRefillRequest:
@@ -390,6 +405,17 @@ class DynamoDBStore(PharmacyStore):
         )
         item = resp.get("Item")
         return Prescription(**item) if item else None
+
+    def has_pending_refill(self, authenticated_patient_id: str, rx_id: str) -> bool:
+        resp = self.pending_table.scan(Limit=100)
+        for item in resp.get("Items", []):
+            if (
+                item.get("patient_id") == authenticated_patient_id
+                and str(item.get("rx_id", "")).upper() == rx_id.upper()
+                and item.get("status") == "PENDING_PHARMACIST_REVIEW"
+            ):
+                return True
+        return False
 
     def create_pending_refill(
         self, request: PendingRefillRequest
